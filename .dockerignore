@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!requirements.txt
+!app.py
+!routing.py
+!store.py
+!dataset.py
+!minilm.py
+!baseline.py
+!static/
+!static/**
+!reports/
+!reports/*.json
+!reports/comparison.html
+!models/
+!models/minilm/
+!models/minilm/**

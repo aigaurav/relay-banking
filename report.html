@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BANKING77 · Model comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f9;color:#18253d;font:15px/1.5 system-ui}
+main{max-width:1100px;margin:auto;padding:42px 5%}header{color:#116759;font-weight:700;letter-spacing:2px;font-size:12px}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;margin:6px 0}h2{margin:32px 0 6px;letter-spacing:-.03em}
+p{color:#526073;margin:4px 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+article,section{background:white;border:1px solid #dde3ea;border-radius:14px;padding:20px;overflow:auto}
+article{border-top:4px solid #455dc4}article+article{border-top-color:#087768}
+strong{font-size:34px;display:block;font-variant-numeric:tabular-nums}small{font-size:14px;font-weight:400;color:#526073}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{border-bottom:1px solid #e8ecf1;padding:10px 7px;vertical-align:top}
+th{color:#546277;font-size:12px}td{overflow-wrap:anywhere}button,select,input{font:inherit;border:1px solid #ccd5de;background:white;color:inherit;padding:8px;border-radius:7px;max-width:100%}
+button,select{cursor:pointer}button:hover,button:focus{background:#edf3ff}button:disabled{opacity:.4}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+.bad{color:#aa392b;background:#fff4ef}.good{color:#087768}.pair{cursor:pointer}.pair:hover{background:#edf3ff}
+#examples td:first-child{width:40%}#examples{min-width:650px}#pairs td:nth-child(n+3){font-weight:700}
+</style>
+<main>
+<header>BANKING77 / TEST SET</header>
+<h1>Banking intent classification</h1>
+<p>3,080 messages · 77 intents · 40 examples per intent. Macro F1 gives every intent equal weight.</p>
+<div class="grid" id="scores"></div>
+<h2>Which intents get mixed up?</h2>
+<p>Each row shows one direction of error. Choose a pair to read the messages behind it.</p>
+<div class="controls"><select id="intent" aria-label="True intent"><option value="">All true intents</option></select><select id="sort" aria-label="Sort pairs"><option>Most errors combined</option><option>Most TF-IDF errors</option><option>Most MiniLM errors</option></select></div>
+<section><table><thead><tr><th>True intent</th><th>Predicted instead</th><th>TF-IDF</th><th>MiniLM</th></tr></thead><tbody id="pairs"></tbody></table>
+<button id="more">Show all pairs</button></section>
+<h2 id="review">Message review</h2>
+<div class="controls"><select id="filter" aria-label="Prediction outcome"><option>Either model wrong</option><option>Both wrong</option><option>Only TF-IDF wrong</option><option>Only MiniLM wrong</option><option>All messages</option></select>
+<input id="search" type="search" placeholder="Search messages" aria-label="Search messages"><button id="clear">Clear filters</button></div>
+<p id="count"></p>
+<section><table id="examples"><thead><tr><th>Message</th><th>True intent</th><th>TF-IDF</th><th>MiniLM</th></tr></thead><tbody id="messages"></tbody></table></section>
+<div class="controls"><button id="prev">Previous</button><button id="next">Next</button></div>
+<p>Source · <a href="https://huggingface.co/datasets/PolyAI/banking77">PolyAI BANKING77</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Test messages shown with model predictions.</p>
+</main>
+<script>
+const {names,results,rows}=/*DATA*/;
+const $=id=>document.getElementById(id), label=i=>names[i].replaceAll('_',' ');
+const models=Object.values(results);
+for(const [name,r] of Object.entries(results)){
+ const card=document.createElement('article');
+ card.innerHTML='<b>'+name+'</b><strong>'+r.macro_f1.toFixed(4)+' <small>macro F1</small></strong>'+(100*r.accuracy).toFixed(2)+'% accuracy · '+r.errors+' errors';
+ $('scores').append(card);
+}
+const pairs=[];
+names.forEach((_,a)=>{
+ $('intent').add(new Option(label(a),a));
+ names.forEach((_,b)=>{
+ const [x,y]=models.map(m=>m.confusion_matrix[a][b]);
+ if(a!==b && x+y) pairs.push([a,b,x,y]);
+ });
+});
+let selected=null,page=0,expanded=false;
+function drawPairs(){
+ const k=$('sort').selectedIndex,score=p=>k?p[k+1]:p[2]+p[3];
+ const list=pairs.filter(p=>$('intent').value===''||p[0]===+$('intent').value).sort((a,b)=>score(b)-score(a));
+ $('pairs').replaceChildren();
+ for(const [a,b,x,y] of list.slice(0,expanded?list.length:10)){
+ const tr=$('pairs').insertRow(),btn=document.createElement('button');
+ btn.textContent=label(a);tr.insertCell().append(btn);tr.className='pair';
+ for(const v of [label(b),x,y])tr.insertCell().textContent=v;
+ tr.onclick=()=>{selected=[a,b];$('filter').selectedIndex=0;$('search').value='';page=0;draw();$('review').scrollIntoView()};
+ }
+ $('more').hidden=list.length<=10;$('more').textContent=expanded?'Show top 10':'Show all '+list.length+' pairs';
+}
+function draw(){
+ const query=$('search').value.toLowerCase(),id=$('intent').value;
+ const filtered=rows.filter(([text,a,b,c])=>
+ (id===''||a===+id)&&(!selected||a===selected[0]&&(b===selected[1]||c===selected[1]))&&
+ text.toLowerCase().includes(query)&&[a!==b||a!==c,a!==b&&a!==c,a!==b&&a===c,a===b&&a!==c,true][$('filter').selectedIndex]);
+ $('count').textContent=(selected?label(selected[0])+' → '+label(selected[1])+' · ':'')+filtered.length+' matches'+(filtered.length?' · Page '+(page+1)+' of '+Math.ceil(filtered.length/20):'');
+ $('messages').replaceChildren();
+ for(const [text,a,b,c] of filtered.slice(page*20,page*20+20)){
+ const tr=$('messages').insertRow();tr.insertCell().textContent=text;
+ for(const i of [a,b,c]){const cell=tr.insertCell();cell.textContent=label(i);cell.className=i===a?'good':'bad'}
+ }
+ $('prev').disabled=!page;$('next').disabled=(page+1)*20>=filtered.length;
+}
+$('more').onclick=()=>{expanded=!expanded;drawPairs()};
+$('intent').onchange=()=>{selected=null;page=0;drawPairs();draw()};
+$('sort').onchange=drawPairs;
+$('filter').onchange=$('search').oninput=()=>{page=0;draw()};
+$('clear').onclick=()=>{$('intent').value='';$('filter').selectedIndex=0;$('search').value='';$('intent').onchange()};
+for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{page+=d;draw();$('review').scrollIntoView()};
+drawPairs();draw();
+</script></html>

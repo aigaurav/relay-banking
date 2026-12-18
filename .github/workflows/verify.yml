@@ -1,0 +1,78 @@
+name: Train, verify and deploy Relay
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the tested container to the production VM
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install CPU runtime and project dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "$(grep '^torch==' requirements.txt)"
+          python -m pip install -r requirements.txt
+          python -m pip check
+          node --check static/app.js
+      - name: Rebuild checkpoints, evaluation, policy and tracking runs
+        run: make PYTHON=python all
+      - name: Check quality gates
+        run: python quality.py
+      - name: Build and smoke-test offline service
+        run: |
+          export RELAY_PASSWORD=$(openssl rand -hex 24)
+          export RELAY_IMAGE=relay:${GITHUB_SHA}
+          docker compose up --build --wait --wait-timeout 180
+          curl -fsS -u reviewer:"$RELAY_PASSWORD" http://127.0.0.1:8787/api/overview > /dev/null
+          docker compose down
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation
+          path: reports/
+      - name: Export verified image
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+        run: docker save relay:${GITHUB_SHA} | gzip > relay.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+        with:
+          name: relay-container
+          path: relay.tar.gz
+          retention-days: 1
+  deploy:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: relay-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: relay-container
+      - name: Ship the tested image over authenticated SSH
+        env:
+          VM: ${{ secrets.RELAY_VM }}
+          KEY: ${{ secrets.RELAY_SSH_KEY }}
+          HOSTS: ${{ secrets.RELAY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOSTS" > ~/.ssh/known_hosts
+          ssh "$VM" 'test -f relay/.env && docker load' < relay.tar.gz
+          scp compose.yaml Caddyfile deploy.sh "$VM:relay/"
+          ssh "$VM" "cd relay && bash deploy.sh relay:$GITHUB_SHA"

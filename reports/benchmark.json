@@ -1,0 +1,19 @@
+{
+  "platform": "Darwin",
+  "architecture": "arm64",
+  "samples": 200,
+  "warmup": 10,
+  "batch_size": 1,
+  "TF-IDF": {
+    "device": "cpu",
+    "p50_ms": 0.3070005,
+    "p95_ms": 0.37039099999999997,
+    "peak_rss_mib": 163.140625
+  },
+  "MiniLM": {
+    "device": "cpu",
+    "p50_ms": 4.416875,
+    "p95_ms": 6.59157325,
+    "peak_rss_mib": 366.28125
+  }
+}

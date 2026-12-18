@@ -1,0 +1,10 @@
+{
+  "test_size": 3080,
+  "macro_f1": 0.9163977315293907,
+  "coverage": 0.8558441558441559,
+  "routed": 2636,
+  "routed_accuracy": 0.9723065250379362,
+  "routed_errors": 73,
+  "oos_size": 1000,
+  "oos_review_rate": 0.978
+}

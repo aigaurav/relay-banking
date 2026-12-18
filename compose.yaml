@@ -1,0 +1,29 @@
+services:
+  relay:
+    image: ${RELAY_IMAGE:-relay:local}
+    build: .
+    restart: unless-stopped
+    environment:
+      RELAY_PASSWORD: ${RELAY_PASSWORD:?Set a strong reviewer password}
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - queue:/app/runtime
+    security_opt:
+      - no-new-privileges:true
+  proxy:
+    profiles: [cloud]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      RELAY_DOMAIN: ${RELAY_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      relay:
+        condition: service_healthy
+volumes:
+  queue:
+  certificates:

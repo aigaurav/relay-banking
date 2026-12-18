@@ -1,0 +1,12 @@
+{
+  "test_size": 3080,
+  "routed": 2686,
+  "coverage": 0.8720779220779221,
+  "routed_accuracy": 0.9761727475800447,
+  "routed_errors": 64,
+  "oos_size": 1000,
+  "oos_auto_routed": 21,
+  "oos_review_rate": 0.979,
+  "oos_similarity_recall": 0.974,
+  "similarity_auroc": 0.9963724025974026
+}

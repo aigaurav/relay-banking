@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay · Banking support</title>
+<link rel="stylesheet" href="style.css"><script defer src="ort.wasm.min.js"></script><script defer src="browser.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 34 34" width="32" aria-hidden="true"><path fill="#81e8c4" d="M0 3h17L8 17h9L8 31H0l9-14H0zm17 14L26 3h8l-9 14h9l-9 14H8z"/></svg>Relay</div>
+<nav><button data-tab="desk" class="active">Route ticket</button><button data-tab="queue">Review queue <span id="badge">0</span></button><button data-tab="monitor">Monitoring</button></nav>
+<a href="comparison.html" target="_blank" rel="noopener">Full model report ↗</a></div></header>
+<main class="wrap">
+<div class="intro"><div><div class="eyebrow">Banking support</div><h1 id="title">Route a ticket</h1></div><span id="state">Connecting…</span></div>
+<p role="alert" id="error" hidden></p>
+<section id="desk">
+<div class="grid">
+<form id="intake" class="card">
+<div class="row"><h2>Customer message</h2><small id="length"></small></div>
+<textarea required id="message" aria-label="Customer message" maxlength="500" placeholder="Type a sample banking question…">My card payment was declined</textarea>
+<small>Runs in this tab. First use downloads ~36 MB. Reloading clears tickets. Use sample messages only.</small>
+<h3>Try an example</h3>
+<div id="samples" class="row">
+<button type="button">Card declined</button><button type="button">Missing transfer</button><button type="button">Off topic</button></div>
+<button class="primary" id="submit">Route ticket <span>→</span></button>
+</form>
+<div class="card" id="decision" aria-live="polite">
+<div class="row"><h2>Routing decision</h2><small id="ticket">MiniLM · 77 intents</small></div>
+<div id="empty">
+<svg viewBox="0 0 260 110" width="235" aria-hidden="true"><g fill="none" stroke="#9fbeb6" stroke-width="1.6"><path d="M37 55H215M113 55C151 55 135 16 170 16H215M113 55C151 55 135 94 170 94H215" stroke-dasharray="4 4"/><path stroke="#08735d" stroke-width="2.5" d="M37 55H215m-9-6 7 6-7 6"/></g><g fill="#e2f5ed" stroke="#71c7ac"><rect x="15" y="33" width="44" height="44" rx="12"/><rect x="214" y="42" width="26" height="26" rx="8"/></g><g fill="#eff3f6" stroke="#cdd5df"><rect x="214" y="3" width="26" height="26" rx="8"/><rect x="214" y="81" width="26" height="26" rx="8"/></g><path fill="none" stroke="#08735d" stroke-width="2" d="M27 47h20v14H35l-6 4v-4h-2zm194 8 4 4 8-9"/><rect x="98" y="39" width="32" height="32" rx="7" fill="#123932" transform="rotate(45 114 55)"/><path fill="none" stroke="#81e8c4" stroke-width="2" d="M106 55h16m-6-6 6 6-6 6"/></svg>
+<h2>Ready to classify</h2><p>Route a message to see its likely intent,<br>confidence and review status.</p></div>
+<div id="result" hidden><div id="outcome"></div><p id="why"></p><div id="rank"></div>
+<button id="explain">Explain prediction</button><div id="terms"></div></div>
+</div></div>
+<div class="row sectionhead"><h2>Quantized MiniLM · held-out evaluation</h2><small>BANKING77 · 3,080 test messages</small></div>
+<div class="metrics" id="evaluation"></div>
+</section>
+<section id="queue" hidden>
+<div class="row"><p>Choose a final intent or mark a request out of scope. Resolving removes its text.</p><button class="refresh">Refresh ↻</button></div>
+<div class="row" id="filters"><button class="active" data-status="pending">Pending</button><button data-status="resolved">Resolved</button><button data-status="routed">Auto-routed</button></div>
+<div id="list"></div></section>
+<section id="monitor" hidden>
+<div class="row"><p>Live traffic for this checkpoint · Last 200 tickets</p><button class="refresh">Refresh ↻</button></div>
+<div id="metrics" class="metrics"></div><div class="grid"><div class="card"><h2>Prediction drift</h2><div id="drift"></div><p>Jensen–Shannon distance compares recent predictions with the validation mix. An alert means the mix changed. It does not establish a drop in accuracy.</p></div><div class="card"><h2>Most predicted intents</h2><div id="popular"></div></div></div></section>
+<footer><span>Relay · Browser demo by Gaurav Waghmare</span><a href="https://github.com/aigaurav/relay-banking" target="_blank" rel="noopener">Source on GitHub ↗</a></footer>
+</main></body></html>

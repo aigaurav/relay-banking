@@ -1,0 +1,11 @@
+Relay uses a modified sentence-transformers/all-MiniLM-L6-v2 encoder, fine-tuned
+on BANKING77 with a cosine classification head and quantized to INT8 ONNX.
+Source: https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+License: Apache-2.0.txt
+
+The model report includes PolyAI BANKING77 messages with predictions added.
+Source: https://huggingface.co/datasets/PolyAI/banking77
+License: https://creativecommons.org/licenses/by/4.0/
+
+ONNX Runtime Web 1.31.1, Copyright Microsoft Corporation.
+See ORT-LICENSE.txt and ThirdPartyNotices.txt.
