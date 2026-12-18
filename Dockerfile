@@ -11,9 +11,10 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
     && pip install --no-cache-dir -r runtime.txt && pip check
 COPY app.py routing.py store.py minilm.py baseline.py dataset.py ./
 COPY static/ static/
-COPY models/minilm/ models/minilm/
+COPY --chown=relay:relay models/minilm/ models/minilm/
 COPY reports/policy.json reports/audit.json reports/comparison.html reports/
 USER relay
+RUN python -c "from routing import Engine; Engine().route('My card payment was declined')"
 EXPOSE 8787
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=4 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=4)"

@@ -35,6 +35,7 @@ jobs:
         run: |
           export RELAY_PASSWORD=$(openssl rand -hex 24)
           export RELAY_IMAGE=relay:${GITHUB_SHA}
+          trap 'docker compose logs --tail 80 relay' ERR
           docker compose up --build --wait --wait-timeout 180
           curl -fsS -u reviewer:"$RELAY_PASSWORD" http://127.0.0.1:8787/api/overview > /dev/null
           docker compose down
